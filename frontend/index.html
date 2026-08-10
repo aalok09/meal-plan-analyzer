@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Plate — Meal Plan Analyzer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,500;9..144,600&family=Work+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  :root{
+    --bg:#F7F4EC;
+    --ink:#22261F;
+    --sage:#5C6E4D;
+    --sage-dark:#40492F;
+    --mustard:#D9A441;
+    --clay:#B85C38;
+    --line:#DFD9C6;
+    --card:#FFFDF7;
+  }
+  body{ background:var(--bg); color:var(--ink); font-family:'Work Sans',sans-serif; }
+  .font-display{ font-family:'Fraunces',serif; }
+  .font-mono{ font-family:'IBM Plex Mono',monospace; }
+  .hairline{ border-color:var(--line); }
+  .card{ background:var(--card); border:1px solid var(--line); }
+  ::selection{ background:var(--mustard); color:var(--ink); }
+
+  @keyframes shimmer{ 0%{background-position:-400px 0} 100%{background-position:400px 0} }
+  .skeleton{
+    background:linear-gradient(90deg,#EDE8DA 0%,#F7F4EC 50%,#EDE8DA 100%);
+    background-size:400px 100%;
+    animation:shimmer 1.4s infinite linear;
+  }
+
+  input[type=range]{ -webkit-appearance:none; height:4px; background:var(--line); border-radius:2px; }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none; width:16px; height:16px; border-radius:50%;
+    background:var(--sage); cursor:pointer; border:2px solid var(--card);
+    box-shadow:0 0 0 1px var(--sage);
+  }
+
+  .ring-seg{ transition: stroke-dasharray 0.6s ease, stroke-dashoffset 0.6s ease; }
+  .fade-in{ animation: fadeIn 0.4s ease both; }
+  @keyframes fadeIn{ from{opacity:0; transform:translateY(6px)} to{opacity:1; transform:translateY(0)} }
+
+  .chip{ border:1px solid var(--line); }
+  .chip.active{ background:var(--sage); color:#fff; border-color:var(--sage); }
+</style>
+</head>
+<body class="min-h-screen">
+
+<div class="max-w-5xl mx-auto px-5 sm:px-8 py-10">
+
+  <!-- Header / signature mark -->
+  <header class="flex items-end justify-between mb-10 border-b hairline pb-6">
+    <div>
+      <div class="font-mono text-xs tracking-widest uppercase" style="color:var(--sage)">Daily plate builder</div>
+      <h1 class="font-display text-4xl sm:text-5xl mt-1" style="color:var(--ink)">Plate</h1>
+    </div>
+    <div class="hidden sm:block font-mono text-xs text-right" style="color:var(--ink); opacity:0.55">
+      generated locally-checked<br/>macros · not medical advice
+    </div>
+  </header>
+
+  <!-- Form -->
+  <section class="card rounded-2xl p-6 sm:p-8 mb-8">
+    <h2 class="font-display text-2xl mb-6">What are you fueling today?</h2>
+
+    <div class="grid sm:grid-cols-2 gap-6">
+      <div>
+        <label class="font-mono text-xs uppercase tracking-wide" style="color:var(--sage-dark)">Target calories</label>
+        <div class="flex items-center gap-3 mt-2">
+          <input id="calories" type="range" min="1200" max="3500" step="50" value="2000" class="flex-1"/>
+          <span id="caloriesVal" class="font-mono text-lg w-16 text-right">2000</span>
+        </div>
+      </div>
+
+      <div>
+        <label class="font-mono text-xs uppercase tracking-wide" style="color:var(--sage-dark)">Meals per day</label>
+        <div class="flex gap-2 mt-2" id="mealsChips">
+          <button data-val="3" class="chip active px-4 py-2 rounded-full text-sm">3</button>
+          <button data-val="4" class="chip px-4 py-2 rounded-full text-sm">4</button>
+          <button data-val="5" class="chip px-4 py-2 rounded-full text-sm">5</button>
+        </div>
+      </div>
+
+      <div>
+        <label class="font-mono text-xs uppercase tracking-wide" style="color:var(--sage-dark)">Diet type</label>
+        <div class="flex flex-wrap gap-2 mt-2" id="dietChips">
+          <button data-val="any" class="chip active px-4 py-2 rounded-full text-sm">Any</button>
+          <button data-val="veg" class="chip px-4 py-2 rounded-full text-sm">Vegetarian</button>
+          <button data-val="vegan" class="chip px-4 py-2 rounded-full text-sm">Vegan</button>
+          <button data-val="non-veg" class="chip px-4 py-2 rounded-full text-sm">Non-veg</button>
+        </div>
+      </div>
+
+      <div>
+        <label class="font-mono text-xs uppercase tracking-wide" style="color:var(--sage-dark)">Goal</label>
+        <div class="flex flex-wrap gap-2 mt-2" id="goalChips">
+          <button data-val="maintenance" class="chip active px-4 py-2 rounded-full text-sm">Maintain</button>
+          <button data-val="fat loss" class="chip px-4 py-2 rounded-full text-sm">Fat loss</button>
+          <button data-val="muscle gain" class="chip px-4 py-2 rounded-full text-sm">Muscle gain</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="mt-6">
+      <label class="font-mono text-xs uppercase tracking-wide" style="color:var(--sage-dark)">Allergies (comma separated, optional)</label>
+      <input id="allergies" type="text" placeholder="e.g. peanuts, dairy"
+        class="mt-2 w-full bg-transparent border hairline rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-1"
+        style="border-color:var(--line)"/>
+    </div>
+
+    <button id="generateBtn" class="mt-7 w-full sm:w-auto px-8 py-3 rounded-full font-mono text-sm uppercase tracking-wide text-white transition hover:opacity-90"
+      style="background:var(--sage-dark)">
+      Build my plate
+    </button>
+    <div id="errorMsg" class="hidden mt-3 text-sm" style="color:var(--clay)"></div>
+  </section>
+
+  <!-- Loading skeleton -->
+  <section id="loadingSection" class="hidden">
+    <div class="grid sm:grid-cols-3 gap-6 mb-6">
+      <div class="skeleton rounded-2xl h-48 sm:col-span-1"></div>
+      <div class="sm:col-span-2 space-y-4">
+        <div class="skeleton rounded-xl h-16"></div>
+        <div class="skeleton rounded-xl h-16"></div>
+        <div class="skeleton rounded-xl h-16"></div>
+      </div>
+    </div>
+    <p class="font-mono text-xs text-center" style="color:var(--sage)">plating your meals…</p>
+  </section>
+
+  <!-- Results -->
+  <section id="resultsSection" class="hidden fade-in">
+    <div class="grid sm:grid-cols-3 gap-6 mb-8">
+      <!-- Macro ring: signature element -->
+      <div class="card rounded-2xl p-6 flex flex-col items-center justify-center">
+        <svg id="macroRing" width="160" height="160" viewBox="0 0 160 160">
+          <circle cx="80" cy="80" r="65" fill="none" stroke="var(--line)" stroke-width="14"/>
+          <g id="ringSegs" transform="rotate(-90 80 80)"></g>
+          <text x="80" y="76" text-anchor="middle" class="font-display" font-size="26" fill="var(--ink)" id="ringKcal">0</text>
+          <text x="80" y="94" text-anchor="middle" class="font-mono" font-size="9" fill="var(--ink)" opacity="0.55">KCAL / DAY</text>
+        </svg>
+        <div class="flex gap-4 mt-4 font-mono text-xs">
+          <span><span class="inline-block w-2 h-2 rounded-full mr-1" style="background:var(--sage)"></span>Protein</span>
+          <span><span class="inline-block w-2 h-2 rounded-full mr-1" style="background:var(--mustard)"></span>Carbs</span>
+          <span><span class="inline-block w-2 h-2 rounded-full mr-1" style="background:var(--clay)"></span>Fat</span>
+        </div>
+      </div>
+
+      <!-- Totals -->
+      <div class="card rounded-2xl p-6 sm:col-span-2">
+        <h3 class="font-display text-xl mb-4">Day totals</h3>
+        <div class="grid grid-cols-4 gap-4 text-center" id="totalsGrid"></div>
+        <div class="mt-5 pt-4 border-t hairline font-mono text-xs" style="color:var(--sage-dark)" id="genMeta"></div>
+      </div>
+    </div>
+
+    <div id="mealsList" class="space-y-4"></div>
+  </section>
+
+</div>
+
+<script>
+const API_BASE = window.API_BASE || "http://localhost:5000";
+
+let state = { mealsPerDay: 3, diet: "any", goal: "maintenance" };
+
+document.getElementById('calories').addEventListener('input', e => {
+  document.getElementById('caloriesVal').textContent = e.target.value;
+});
+
+function wireChips(containerId, stateKey){
+  const container = document.getElementById(containerId);
+  container.querySelectorAll('.chip').forEach(btn => {
+    btn.addEventListener('click', () => {
+      container.querySelectorAll('.chip').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state[stateKey] = isNaN(btn.dataset.val) ? btn.dataset.val : parseInt(btn.dataset.val);
+    });
+  });
+}
+wireChips('mealsChips', 'mealsPerDay');
+wireChips('dietChips', 'diet');
+wireChips('goalChips', 'goal');
+
+document.getElementById('generateBtn').addEventListener('click', generatePlan);
+
+async function generatePlan(){
+  const calories = parseInt(document.getElementById('calories').value);
+  const allergiesRaw = document.getElementById('allergies').value;
+  const allergies = allergiesRaw.split(',').map(s => s.trim()).filter(Boolean);
+
+  const errorEl = document.getElementById('errorMsg');
+  errorEl.classList.add('hidden');
+  document.getElementById('resultsSection').classList.add('hidden');
+  document.getElementById('loadingSection').classList.remove('hidden');
+
+  try {
+    const res = await fetch(`${API_BASE}/api/generate-plan`, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        calories, allergies,
+        diet: state.diet,
+        mealsPerDay: state.mealsPerDay,
+        goal: state.goal
+      })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Something went wrong');
+    renderResults(data);
+  } catch(err){
+    errorEl.textContent = err.message;
+    errorEl.classList.remove('hidden');
+  } finally {
+    document.getElementById('loadingSection').classList.add('hidden');
+  }
+}
+
+function renderResults(data){
+  const { meals, dayTotals, targetCalories, genTimeSeconds, cached } = data;
+
+  // Totals grid
+  const totalsGrid = document.getElementById('totalsGrid');
+  totalsGrid.innerHTML = `
+    <div><div class="font-display text-2xl">${dayTotals.kcal}</div><div class="font-mono text-[10px] uppercase opacity-60">kcal</div></div>
+    <div><div class="font-display text-2xl" style="color:var(--sage)">${dayTotals.protein}g</div><div class="font-mono text-[10px] uppercase opacity-60">protein</div></div>
+    <div><div class="font-display text-2xl" style="color:var(--mustard)">${dayTotals.carbs}g</div><div class="font-mono text-[10px] uppercase opacity-60">carbs</div></div>
+    <div><div class="font-display text-2xl" style="color:var(--clay)">${dayTotals.fat}g</div><div class="font-mono text-[10px] uppercase opacity-60">fat</div></div>
+  `;
+
+  document.getElementById('genMeta').textContent =
+    cached ? `⚡ served from cache · target ${targetCalories} kcal`
+           : `generated in ${genTimeSeconds}s · target ${targetCalories} kcal`;
+
+  drawRing(dayTotals);
+
+  // Meals list
+  const mealsList = document.getElementById('mealsList');
+  mealsList.innerHTML = '';
+  meals.forEach(meal => {
+    const card = document.createElement('div');
+    card.className = 'card rounded-2xl p-5 fade-in';
+    card.innerHTML = `
+      <div class="flex justify-between items-baseline mb-3">
+        <h4 class="font-display text-lg">${meal.name}</h4>
+        <span class="font-mono text-xs opacity-60">${meal.totals.kcal} kcal</span>
+      </div>
+      <div class="space-y-2">
+        ${meal.items.map(it => `
+          <div class="flex justify-between items-center text-sm border-t hairline pt-2 first:border-t-0 first:pt-0">
+            <span class="capitalize">${it.food} <span class="opacity-50 font-mono text-xs">${it.grams}g</span></span>
+            <span class="font-mono text-xs opacity-70">${it.kcal} kcal · P${it.protein} C${it.carbs} F${it.fat}</span>
+          </div>
+        `).join('')}
+      </div>
+    `;
+    mealsList.appendChild(card);
+  });
+
+  document.getElementById('resultsSection').classList.remove('hidden');
+}
+
+function drawRing(totals){
+  const protKcal = totals.protein * 4;
+  const carbKcal = totals.carbs * 4;
+  const fatKcal = totals.fat * 9;
+  const sum = protKcal + carbKcal + fatKcal || 1;
+  const circumference = 2 * Math.PI * 65;
+
+  const segs = [
+    { val: protKcal / sum, color: 'var(--sage)' },
+    { val: carbKcal / sum, color: 'var(--mustard)' },
+    { val: fatKcal / sum, color: 'var(--clay)' },
+  ];
+
+  let offset = 0;
+  const g = document.getElementById('ringSegs');
+  g.innerHTML = '';
+  segs.forEach(seg => {
+    const len = seg.val * circumference;
+    const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    circle.setAttribute('cx', 80); circle.setAttribute('cy', 80); circle.setAttribute('r', 65);
+    circle.setAttribute('fill', 'none');
+    circle.setAttribute('stroke', seg.color);
+    circle.setAttribute('stroke-width', 14);
+    circle.setAttribute('stroke-dasharray', `${len} ${circumference - len}`);
+    circle.setAttribute('stroke-dashoffset', -offset);
+    circle.classList.add('ring-seg');
+    g.appendChild(circle);
+    offset += len;
+  });
+
+  document.getElementById('ringKcal').textContent = Math.round(totals.kcal);
+}
+</script>
+</body>
+</html>
